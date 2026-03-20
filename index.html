@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aurora Forecast Tool | Live NOAA SWPC Aurora Probability by City</title>
+  <meta
+    name="description"
+    content="Use a live Aurora Forecast Tool powered by NOAA SWPC data to check aurora probability by city, visualize Kp-driven aurora maps, and find the best local observation time."
+  >
+  <meta
+    name="keywords"
+    content="Aurora Forecast Tool, NOAA SWPC aurora forecast, Kp map, aurora probability by city, best time to see aurora"
+  >
+  <meta name="theme-color" content="#0f6c5c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Source+Serif+4:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  >
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero" id="top">
+    <nav class="topbar" aria-label="Primary">
+      <a class="brand" href="#top">Aurora Forecast Tool</a>
+      <a class="button button--ghost button--small" href="#tool">Open Tool</a>
+    </nav>
+
+    <div class="hero__content">
+      <p class="eyebrow">Live NOAA SWPC Data + City-Level Forecast Logic</p>
+      <h1>Aurora Forecast Tool for City Probability, Kp Map, and Best Viewing Time</h1>
+      <p class="hero__lede">
+        Enter a city to estimate aurora visibility using live NOAA SWPC aurora and geomagnetic data,
+        then explore a map-based view of the auroral oval and your best local observation window.
+      </p>
+
+      <div class="hero__actions">
+        <a class="button button--primary" href="#tool">Check a City</a>
+        <a class="button button--ghost" href="#methodology">How it works</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section tool-shell" id="tool">
+      <div class="section__header">
+        <p class="section__kicker">Core Tool</p>
+        <h2>Input a City and Get a Live Aurora Forecast</h2>
+        <p>
+          The tool combines NOAA SWPC OVATION aurora data, planetary Kp activity, and night-time context
+          to estimate whether a city has a realistic chance to see aurora soon.
+        </p>
+      </div>
+
+      <form class="search-panel" id="forecast-form">
+        <label class="field">
+          <span class="field__label">City or region</span>
+          <input
+            id="city-input"
+            name="city"
+            type="text"
+            placeholder="Try Fairbanks, Reykjavik, Tromso, or Yellowknife"
+            value="Fairbanks"
+            autocomplete="off"
+          >
+        </label>
+
+        <button class="button button--primary" type="submit" id="submit-button">Run Forecast</button>
+      </form>
+
+      <div class="status-line" id="status-line" aria-live="polite">
+        Loading live NOAA SWPC aurora and Kp data.
+      </div>
+
+      <div class="dashboard-grid">
+        <article class="metric-card metric-card--highlight">
+          <p class="metric-card__label">Aurora Probability</p>
+          <p class="metric-card__value" id="probability-value">--</p>
+          <p class="metric-card__note" id="probability-note">Waiting for city forecast.</p>
+        </article>
+
+        <article class="metric-card">
+          <p class="metric-card__label">Latest Planetary Kp</p>
+          <p class="metric-card__value" id="kp-value">--</p>
+          <p class="metric-card__note" id="kp-note">Live geomagnetic activity from NOAA SWPC.</p>
+        </article>
+
+        <article class="metric-card">
+          <p class="metric-card__label">Required Kp at Your Latitude</p>
+          <p class="metric-card__value" id="required-kp-value">--</p>
+          <p class="metric-card__note" id="required-kp-note">Estimated from latitude and auroral reach.</p>
+        </article>
+
+        <article class="metric-card">
+          <p class="metric-card__label">Best Observation Time</p>
+          <p class="metric-card__value metric-card__value--small" id="best-time-value">--</p>
+          <p class="metric-card__note" id="best-time-note">We look for the strongest local night-time window.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section tool-panels">
+      <div class="panel-grid">
+        <article class="panel panel--map">
+          <div class="panel__header">
+            <p class="section__kicker">Map Visualization</p>
+            <h2>NOAA OVATION Aurora Map with City Overlay</h2>
+            <p>
+              The map below renders the latest OVATION aurora grid for the relevant hemisphere and highlights
+              the selected city to show how close it is to the active oval.
+            </p>
+          </div>
+
+          <div class="canvas-shell">
+            <canvas id="aurora-map" width="900" height="520" aria-label="Aurora forecast map"></canvas>
+          </div>
+
+          <div class="legend">
+            <span><i class="legend__swatch legend__swatch--low"></i> Low oval intensity</span>
+            <span><i class="legend__swatch legend__swatch--high"></i> High oval intensity</span>
+            <span><i class="legend__swatch legend__swatch--city"></i> Selected city</span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel__header">
+            <p class="section__kicker">Kp Activity</p>
+            <h2>Recent Kp Trend and Local Reading</h2>
+            <p>
+              Kp is the most user-friendly magnetic activity index. This chart shows the latest short-term trend
+              and helps explain why the tool is raising or lowering your city probability.
+            </p>
+          </div>
+
+          <div class="kp-chart" id="kp-chart" aria-label="Recent Kp trend"></div>
+          <div class="panel-copy" id="kp-summary">
+            Kp trend will appear after the first data refresh.
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel__header">
+            <p class="section__kicker">City Analysis</p>
+            <h2>Why This City Scores the Way It Does</h2>
+          </div>
+
+          <div class="city-grid">
+            <div class="city-meta">
+              <h3 id="city-name">Fairbanks</h3>
+              <p id="city-coordinates">Latitude and longitude will appear here.</p>
+            </div>
+            <div class="badge-row">
+              <span class="badge" id="night-badge">Night status pending</span>
+              <span class="badge" id="storm-badge">Geomagnetic status pending</span>
+            </div>
+            <div class="insight-list" id="insight-list"></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel__header">
+            <p class="section__kicker">Forecast Window</p>
+            <h2>Best Time to Watch for Aurora</h2>
+          </div>
+
+          <div class="time-window">
+            <div class="time-window__block">
+              <p class="time-window__label">Tonight's dark window</p>
+              <p class="time-window__value" id="dark-window-value">--</p>
+            </div>
+            <div class="time-window__block">
+              <p class="time-window__label">Peak Kp forecast window</p>
+              <p class="time-window__value" id="peak-window-value">--</p>
+            </div>
+            <div class="panel-copy" id="time-summary">
+              Best-viewing guidance will appear after the forecast is calculated.
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="methodology">
+      <div class="section__header">
+        <p class="section__kicker">Methodology</p>
+        <h2>How the Aurora Forecast Tool Works</h2>
+      </div>
+
+      <div class="cards cards--three">
+        <article class="card">
+          <h3>Input City to Output Aurora Probability</h3>
+          <p>
+            A city name is geocoded into latitude, longitude, and timezone. The tool then compares that location
+            against the latest NOAA OVATION aurora grid and live Kp conditions.
+          </p>
+        </article>
+
+        <article class="card">
+          <h3>Map Visualization Based on NOAA OVATION and Kp</h3>
+          <p>
+            The aurora map uses the live OVATION grid for the relevant hemisphere to render the auroral oval. Kp is used as a fast
+            magnetic activity summary and as part of the visibility score.
+          </p>
+        </article>
+
+        <article class="card">
+          <h3>Best Observation Time Uses the Local Night Window</h3>
+          <p>
+            The recommended watch period combines local sunset and sunrise with the strongest forecast Kp block
+            during the city's night-time hours.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="section__header">
+        <p class="section__kicker">Live Sources</p>
+        <h2>Data Interfaces Used by This Tool</h2>
+      </div>
+
+      <div class="cards">
+        <article class="card">
+          <h3>NOAA SWPC OVATION Aurora Grid</h3>
+          <p>The tool uses the latest OVATION aurora grid to estimate auroral oval position and local intensity.</p>
+          <a href="https://services.swpc.noaa.gov/json/ovation_aurora_latest.json" target="_blank" rel="noreferrer">Open NOAA OVATION JSON</a>
+        </article>
+
+        <article class="card">
+          <h3>NOAA SWPC Planetary Kp Data</h3>
+          <p>The recent Kp stream provides the current level of geomagnetic activity and supports short-term trend display.</p>
+          <a href="https://services.swpc.noaa.gov/json/planetary_k_index_1m.json" target="_blank" rel="noreferrer">Open NOAA Kp JSON</a>
+        </article>
+
+        <article class="card">
+          <h3>NOAA SWPC Kp Forecast</h3>
+          <p>The tool scans the forecast blocks to identify the strongest local night-time opportunity for aurora watching.</p>
+          <a href="https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json" target="_blank" rel="noreferrer">Open NOAA Kp Forecast JSON</a>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><strong>Aurora Forecast Tool</strong> built for city-level aurora probability, map visualization, and viewing guidance.</p>
+    <p>
+      NOAA SWPC feeds power the aurora and Kp layers.
+      Geocoding and sunrise/sunset context are resolved at runtime for city lookup support.
+      Updated <span id="current-year"></span>.
+    </p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
